@@ -1,0 +1,19 @@
+# 核心依赖
+openai
+langchain
+langchain-openai
+
+# 语音处理
+SpeechRecognition
+pyttsx3
+PyAudio
+gTTS
+
+# Web UI
+gradio
+
+# WebSocket
+websockets
+
+# 其他依赖
+pydantic

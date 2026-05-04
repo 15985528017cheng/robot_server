@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>机器人控制系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: #f8f9fa;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .status-item {
+            text-align: center;
+        }
+        
+        .status-label {
+            font-size: 0.9em;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+        
+        .status-value {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-running {
+            background: #28a745;
+        }
+        
+        .status-stopped {
+            background: #dc3545;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 30px;
+        }
+        
+        .panel {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .panel h2 {
+            color: #495057;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #495057;
+            font-weight: bold;
+        }
+        
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 1em;
+        }
+        
+        input[type="text"]:focus,
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #218838;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            background: #e0a800;
+        }
+        
+        .btn-info {
+            background: #17a2b8;
+            color: white;
+        }
+        
+        .btn-info:hover {
+            background: #138496;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+        
+        .toggle-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 1.1em;
+        }
+        
+        .toggle-on {
+            background: #28a745;
+            color: white;
+        }
+        
+        .toggle-off {
+            background: #6c757d;
+            color: white;
+        }
+        
+        .log-container {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 15px;
+            border-radius: 5px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+        }
+        
+        .log-timestamp {
+            color: #569cd6;
+        }
+        
+        .client-list {
+            list-style: none;
+        }
+        
+        .client-item {
+            padding: 10px;
+            background: white;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .command-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        
+        /* 设备控制样式 */
+        .device-control {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .device-status {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #495057;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 10px;
+            transition: all 0.3s;
+        }
+        
+        .status-on {
+            background: #28a745;
+            box-shadow: 0 0 8px #28a745;
+        }
+        
+        .status-off {
+            background: #dc3545;
+            box-shadow: 0 0 8px #dc3545;
+        }
+        
+        .status-unknown {
+            background: #6c757d;
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .device-btn {
+            flex: 1;
+            padding: 10px;
+            font-size: 0.95em;
+        }
+        
+        .device-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        
+        /* 模态框样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 30px;
+            border-radius: 10px;
+            width: 90%;
+            max-width: 600px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        
+        .modal-header h3 {
+            color: #495057;
+            margin: 0;
+        }
+        
+        .close-modal {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+        
+        .close-modal:hover {
+            color: #dc3545;
+        }
+        
+        .modal-body {
+            margin-bottom: 20px;
+        }
+        
+        .param-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .param-item label {
+            display: block;
+            margin-bottom: 5px;
+            color: #495057;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        
+        .param-item input {
+            width: 100%;
+            padding: 8px;
+            border: 2px solid #dee2e6;
+            border-radius: 4px;
+            font-size: 1em;
+        }
+        
+        .param-item input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 20px;
+            border-top: 2px solid #e9ecef;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 机器人控制系统</h1>
+            <p>ABB 机器人 TCP/IP 控制界面</p>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-label">服务器状态</div>
+                <div class="status-value">
+                    <span class="status-indicator status-stopped" id="serverIndicator"></span>
+                    <span id="serverStatus">已停止</span>
+                </div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">监听地址</div>
+                <div class="status-value" id="serverAddress">-</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">连接客户端</div>
+                <div class="status-value" id="clientCount">0</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">激光功率</div>
+                <div class="status-value" id="laserPower">3000 W</div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="panel">
+                <h2>服务器控制</h2>
+                <div class="control-group">
+                    <label>IP 地址</label>
+                    <input type="text" id="serverIp" value="192.168.253.1">
+                </div>
+                <div class="control-group">
+                    <label>端口</label>
+                    <input type="number" id="serverPort" value="8080">
+                </div>
+                <button class="btn btn-success" onclick="startServer()">启动服务器</button>
+                <button class="btn btn-danger" onclick="stopServer()">停止服务器</button>
+                
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">已连接客户端</h3>
+                <ul class="client-list" id="clientList">
+                    <li class="client-item">暂无客户端</li>
+                </ul>
+            </div>
+            
+            <div class="panel">
+                <h2>机器人控制</h2>
+                <div class="command-buttons">
+                    <button class="btn btn-primary" onclick="showCommandDialog('INIT')">初始化</button>
+                    <button class="btn btn-primary" onclick="showCommandDialog('MOVEABSJ')">绝对关节运动</button>
+                    <button class="btn btn-primary" onclick="showCommandDialog('MOVEL')">线性运动</button>
+                    <button class="btn btn-info" onclick="showCommandDialog('SET_POWER')">设置功率</button>
+                    <button class="btn btn-info" onclick="showCommandDialog('WAIT_TIME')">等待时间</button>
+                </div>
+                
+                <h3 style="margin-top: 30px; margin-bottom: 15px;">设备开关</h3>
+                
+                <!-- 激光控制 -->
+                <div class="device-control">
+                    <div class="device-status">
+                        <span class="status-indicator" id="laserStatusIndicator"></span>
+                        <span id="laserStatusText">未知</span>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-success device-btn" id="laserOnBtn" onclick="controlDevice('laser', 'on')">开启激光</button>
+                        <button class="btn btn-danger device-btn" id="laserOffBtn" onclick="controlDevice('laser', 'off')">关闭激光</button>
+                    </div>
+                </div>
+                
+                <!-- 保护气控制 -->
+                <div class="device-control">
+                    <div class="device-status">
+                        <span class="status-indicator" id="gasStatusIndicator"></span>
+                        <span id="gasStatusText">未知</span>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-success device-btn" id="gasOnBtn" onclick="controlDevice('gas', 'on')">开启保护气</button>
+                        <button class="btn btn-danger device-btn" id="gasOffBtn" onclick="controlDevice('gas', 'off')">关闭保护气</button>
+                    </div>
+                </div>
+                
+                <!-- 送粉器控制 -->
+                <div class="device-control">
+                    <div class="device-status">
+                        <span class="status-indicator" id="powderStatusIndicator"></span>
+                        <span id="powderStatusText">未知</span>
+                    </div>
+                    <div class="button-group">
+                        <button class="btn btn-success device-btn" id="powderOnBtn" onclick="controlDevice('powder', 'on')">开启送粉</button>
+                        <button class="btn btn-danger device-btn" id="powderOffBtn" onclick="controlDevice('powder', 'off')">关闭送粉</button>
+                    </div>
+                </div>
+                
+                <div class="control-group" style="margin-top: 20px;">
+                    <label>送粉器编号</label>
+                    <input type="number" id="powderNum" value="1" min="1" max="4">
+                </div>
+            </div>
+            
+            <!-- 命令参数输入模态框 -->
+            <div id="commandModal" class="modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 id="modalTitle">命令参数</h3>
+                        <span class="close-modal" onclick="closeModal()">&times;</span>
+                    </div>
+                    <div class="modal-body" id="modalBody">
+                        <!-- 动态生成的参数输入框 -->
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+                        <button class="btn btn-primary" onclick="confirmCommand()">发送命令</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <h2>日志信息</h2>
+                <div class="log-container" id="logContainer"></div>
+            </div>
+            
+            <div class="panel">
+                <h2>轨迹处理</h2>
+                <div class="control-group">
+                    <label>导入轨迹文件</label>
+                    <input type="file" id="trajectoryFile" accept=".txt,.csv">
+                </div>
+                <button class="btn btn-primary" onclick="importTrajectory()">导入轨迹</button>
+                <button class="btn btn-warning" onclick="generateProgram()">生成ABB程序</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script>
+        const socket = io();
+        let serverRunning = false;
+        let currentCommand = null;
+        let commandParams = {};
+        
+        // 命令参数配置
+        const COMMAND_CONFIG = {
+            'INIT': {
+                title: '初始化',
+                params: []
+            },
+            'MOVEABSJ': {
+                title: '绝对关节运动',
+                params: [
+                    { id: 'axis1', label: '轴 1 角度 (°)', type: 'number', step: '0.01', default: 0 },
+                    { id: 'axis2', label: '轴 2 角度 (°)', type: 'number', step: '0.01', default: 0 },
+                    { id: 'axis3', label: '轴 3 角度 (°)', type: 'number', step: '0.01', default: 0 },
+                    { id: 'axis4', label: '轴 4 角度 (°)', type: 'number', step: '0.01', default: 0 },
+                    { id: 'axis5', label: '轴 5 角度 (°)', type: 'number', step: '0.01', default: 0 },
+                    { id: 'axis6', label: '轴 6 角度 (°)', type: 'number', step: '0.01', default: 0 }
+                ]
+            },
+            'MOVEL': {
+                title: '线性运动',
+                params: [
+                    { id: 'x', label: 'X 坐标 (mm)', type: 'number', step: '0.01', default: 0 },
+                    { id: 'y', label: 'Y 坐标 (mm)', type: 'number', step: '0.01', default: 0 },
+                    { id: 'z', label: 'Z 坐标 (mm)', type: 'number', step: '0.01', default: 0 },
+                    { id: 'q1', label: '四元数 Q1', type: 'number', step: '0.0001', default: 0 },
+                    { id: 'q2', label: '四元数 Q2', type: 'number', step: '0.0001', default: 0 },
+                    { id: 'q3', label: '四元数 Q3', type: 'number', step: '0.0001', default: 0 },
+                    { id: 'q4', label: '四元数 Q4', type: 'number', step: '0.0001', default: 1 }
+                ]
+            },
+            'SET_POWER': {
+                title: '设置激光功率',
+                params: [
+                    { id: 'power', label: '激光功率 (W)', type: 'number', step: '1', default: 3000, min: 0, max: 6000 }
+                ]
+            },
+            'WAIT_TIME': {
+                title: '等待时间',
+                params: [
+                    { id: 'time', label: '等待时间 (秒)', type: 'number', step: '0.1', default: 2.0, min: 0 }
+                ]
+            }
+        };
+        
+        // WebSocket 连接事件
+        socket.on('connect', () => {
+            addLog('已连接到服务器');
+        });
+        
+        socket.on('disconnect', () => {
+            addLog('与服务器断开连接');
+        });
+        
+        socket.on('server_status', (status) => {
+            updateServerStatus(status);
+        });
+        
+        socket.on('log_message', (data) => {
+            addLog(data.message);
+        });
+        
+        socket.on('client_list', (data) => {
+            updateClientList(data.clients);
+        });
+        
+        socket.on('status_update', (status) => {
+            updateControls(status);
+        });
+        
+        socket.on('robot_data', (data) => {
+            addLog(`收到机器人数据：${JSON.stringify(data)}`);
+        });
+        
+        // 更新服务器状态
+        function updateServerStatus(status) {
+            serverRunning = status.is_running;
+            const indicator = document.getElementById('serverIndicator');
+            const statusText = document.getElementById('serverStatus');
+            const address = document.getElementById('serverAddress');
+            const count = document.getElementById('clientCount');
+            
+            if (status.is_running) {
+                indicator.className = 'status-indicator status-running';
+                statusText.textContent = '运行中';
+                address.textContent = `${status.local_ip}:${status.local_port}`;
+            } else {
+                indicator.className = 'status-indicator status-stopped';
+                statusText.textContent = '已停止';
+                address.textContent = '-';
+            }
+            
+            count.textContent = status.connected_clients ? status.connected_clients.length : 0;
+        }
+        
+        // 更新客户端列表
+        function updateClientList(clients) {
+            const list = document.getElementById('clientList');
+            if (!clients || clients.length === 0) {
+                list.innerHTML = '<li class="client-item">暂无客户端</li>';
+            } else {
+                list.innerHTML = clients.map(c => 
+                    `<li class="client-item">${c}</li>`
+                ).join('');
+            }
+        }
+        
+        // 更新控制状态
+        function updateControls(status) {
+            console.log('收到状态更新:', status);  // 调试日志
+            
+            document.getElementById('laserPower').textContent = `${status.laser_power} W`;
+            
+            // 更新激光状态
+            updateDeviceStatus('laser', status.laser_on === true);
+            
+            // 更新保护气状态
+            updateDeviceStatus('gas', status.gas_on === true);
+            
+            // 更新送粉器状态
+            updateDeviceStatus('powder', status.powder_on === true);
+        }
+        
+        // 更新单个设备状态
+        function updateDeviceStatus(device, isOn) {
+            const indicator = document.getElementById(`${device}StatusIndicator`);
+            const statusText = document.getElementById(`${device}StatusText`);
+            const onBtn = document.getElementById(`${device}OnBtn`);
+            const offBtn = document.getElementById(`${device}OffBtn`);
+            
+            if (isOn) {
+                // 开启状态
+                indicator.className = 'status-indicator status-on';
+                statusText.textContent = '已开启';
+                onBtn.disabled = true;   // 不能重复开启
+                offBtn.disabled = false; // 可以关闭
+            } else {
+                // 关闭状态
+                indicator.className = 'status-indicator status-off';
+                statusText.textContent = '已关闭';
+                onBtn.disabled = false;  // 可以开启
+                offBtn.disabled = true;  // 不能重复关闭
+            }
+        }
+        
+        // 添加日志
+        function addLog(message) {
+            const container = document.getElementById('logContainer');
+            const timestamp = new Date().toLocaleString('zh-CN');
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-timestamp">[${timestamp}]</span> ${message}`;
+            container.appendChild(entry);
+            container.scrollTop = container.scrollHeight;
+        }
+        
+        // 启动服务器
+        async function startServer() {
+            const ip = document.getElementById('serverIp').value;
+            const port = document.getElementById('serverPort').value;
+            
+            try {
+                const response = await fetch('/api/server/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ip, port})
+                });
+                const result = await response.json();
+                addLog(result.message);
+            } catch (error) {
+                addLog(`启动失败：${error.message}`);
+            }
+        }
+        
+        // 停止服务器
+        async function stopServer() {
+            try {
+                const response = await fetch('/api/server/stop', {
+                    method: 'POST'
+                });
+                const result = await response.json();
+                addLog(result.message);
+            } catch (error) {
+                addLog(`停止失败：${error.message}`);
+            }
+        }
+        
+        // 发送命令
+        async function sendCommand(command, params = []) {
+            if (!serverRunning) {
+                addLog('服务器未运行，无法发送命令');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/robot/command', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({command, params})
+                });
+                const result = await response.json();
+                addLog(`命令 ${command}: ${result.message}`);
+            } catch (error) {
+                addLog(`发送命令失败：${error.message}`);
+            }
+        }
+        
+        // 切换激光（旧函数，保留兼容性）
+        async function toggleLaser() {
+            await controlDevice('laser', 'toggle');
+        }
+        
+        // 切换保护气（旧函数，保留兼容性）
+        async function toggleGas() {
+            await controlDevice('gas', 'toggle');
+        }
+        
+        // 切换送粉器（旧函数，保留兼容性）
+        async function togglePowder() {
+            await controlDevice('powder', 'toggle');
+        }
+        
+        // 统一设备控制函数
+        async function controlDevice(device, action) {
+            const powderNum = document.getElementById('powderNum').value;
+            
+            let url = '';
+            let method = 'POST';
+            let body = null;
+            
+            if (device === 'laser') {
+                if (action === 'on') {
+                    url = '/api/laser/on';
+                } else if (action === 'off') {
+                    url = '/api/laser/off';
+                }
+            } else if (device === 'gas') {
+                if (action === 'on') {
+                    url = '/api/gas/on';
+                } else if (action === 'off') {
+                    url = '/api/gas/off';
+                }
+            } else if (device === 'powder') {
+                if (action === 'on') {
+                    url = '/api/powder/on';
+                    body = JSON.stringify({powder_num: powderNum});
+                } else if (action === 'off') {
+                    url = '/api/powder/off';
+                }
+            }
+            
+            try {
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {'Content-Type': 'application/json'},
+                    body: body
+                });
+                const result = await response.json();
+                addLog(result.message);
+                
+                // 立即刷新状态
+                await loadStatus();
+            } catch (error) {
+                addLog(`操作失败：${error.message}`);
+            }
+        }
+        
+        // 导入轨迹
+        async function importTrajectory() {
+            const fileInput = document.getElementById('trajectoryFile');
+            const file = fileInput.files[0];
+            if (!file) {
+                addLog('请选择文件');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            try {
+                const response = await fetch('/api/trajectory/import', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                addLog(result.message);
+                if (result.success) {
+                    window.trajectoryData = result.data;
+                }
+            } catch (error) {
+                addLog(`导入失败：${error.message}`);
+            }
+        }
+        
+        // 生成程序
+        async function generateProgram() {
+            if (!window.trajectoryData || window.trajectoryData.length === 0) {
+                addLog('请先导入轨迹数据');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/program/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({points: window.trajectoryData})
+                });
+                const result = await response.json();
+                addLog(result.message);
+                if (result.success) {
+                    console.log('生成的程序:', result.program);
+                }
+            } catch (error) {
+                addLog(`生成失败：${error.message}`);
+            }
+        }
+        
+        // 页面加载时获取状态
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/server/status');
+                const status = await response.json();
+                updateServerStatus(status);
+                updateControls(status);  // 确保同时更新设备开关状态
+            } catch (error) {
+                console.error('获取状态失败:', error);
+                addLog('获取服务器状态失败，请检查连接');
+            }
+        }
+        
+        // ==================== 命令参数对话框功能 ====================
+        
+        // 显示命令参数对话框
+        function showCommandDialog(commandType) {
+            if (!serverRunning) {
+                addLog('服务器未运行，无法发送命令');
+                return;
+            }
+            
+            currentCommand = commandType;
+            const config = COMMAND_CONFIG[commandType];
+            
+            if (!config) {
+                addLog(`未知命令：${commandType}`);
+                return;
+            }
+            
+            // 设置标题
+            document.getElementById('modalTitle').textContent = config.title + ' - 参数设置';
+            
+            // 生成参数输入框
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = '';
+            
+            if (config.params.length === 0) {
+                modalBody.innerHTML = '<p style="text-align: center; color: #6c757d;">此命令无需参数，点击"发送命令"继续</p>';
+            } else {
+                const paramGrid = document.createElement('div');
+                paramGrid.className = 'param-grid';
+                
+                config.params.forEach(param => {
+                    const paramItem = document.createElement('div');
+                    paramItem.className = 'param-item';
+                    
+                    const label = document.createElement('label');
+                    label.htmlFor = param.id;
+                    label.textContent = param.label;
+                    
+                    const input = document.createElement('input');
+                    input.type = param.type;
+                    input.id = param.id;
+                    input.step = param.step || 'any';
+                    input.value = param.default;
+                    if (param.min !== undefined) input.min = param.min;
+                    if (param.max !== undefined) input.max = param.max;
+                    
+                    paramItem.appendChild(label);
+                    paramItem.appendChild(input);
+                    paramGrid.appendChild(paramItem);
+                });
+                
+                modalBody.appendChild(paramGrid);
+            }
+            
+            // 显示模态框
+            document.getElementById('commandModal').style.display = 'block';
+        }
+        
+        // 关闭对话框
+        function closeModal() {
+            document.getElementById('commandModal').style.display = 'none';
+            currentCommand = null;
+            commandParams = {};
+        }
+        
+        // 确认发送命令
+        function confirmCommand() {
+            if (!currentCommand) return;
+            
+            const config = COMMAND_CONFIG[currentCommand];
+            const params = [];
+            
+            // 收集参数值
+            config.params.forEach(param => {
+                const input = document.getElementById(param.id);
+                if (input) {
+                    let value = parseFloat(input.value);
+                    if (isNaN(value)) {
+                        addLog(`参数 "${param.label}" 值无效`);
+                        return;
+                    }
+                    params.push(value);
+                }
+            });
+            
+            // 发送命令
+            sendCommand(currentCommand, params);
+            closeModal();
+        }
+        
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('commandModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+        
+        loadStatus();
+    </script>
+</body>
+</html>
